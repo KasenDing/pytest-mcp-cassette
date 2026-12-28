@@ -1,0 +1,82 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pytest-mcp-cassette"
+version = "0.1.0"
+description = "VCR-style deterministic record/replay, fault injection, and contract verification for MCP Python SDK tests."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+  { name = "KasenDing", email = "kasengpt@163.com" },
+]
+maintainers = [
+  { name = "KasenDing", email = "kasengpt@163.com" },
+]
+keywords = ["mcp", "pytest", "vcr", "testing", "cassette", "replay", "fault-injection"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: Pytest",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = [
+  "pytest>=8.0",
+  "anyio>=4.5",
+  "pyyaml>=6.0",
+  "pydantic>=2.7",
+  "jsonschema>=4.20",
+  "mcp>=1.10,<2; python_version < '3.11'",
+  "mcp>=1.10,<3; python_version >= '3.11'",
+]
+
+[project.optional-dependencies]
+asgi = ["starlette>=0.36"]
+
+[dependency-groups]
+dev = [
+  "pytest-asyncio>=0.23",
+  "starlette>=0.36",
+  "ruff>=0.9",
+  "mypy>=1.10",
+  "types-PyYAML",
+]
+
+[project.entry-points.pytest11]
+mcp_cassette = "pytest_mcp_cassette.plugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pytest_mcp_cassette"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+packages = ["pytest_mcp_cassette"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["mcp.*", "httpx2.*", "starlette.*"]
+ignore_missing_imports = true
