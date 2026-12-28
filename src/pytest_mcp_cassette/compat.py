@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from typing import Any
@@ -88,14 +89,10 @@ def get_http_client_module() -> Any:
     """Return httpx2 on mcp 2.x or httpx on mcp 1.x."""
     if MCP_SDK_MAJOR >= 2:
         try:
-            import httpx2
-
-            return httpx2
+            return importlib.import_module("httpx2")
         except ImportError:
             pass
-    import httpx  # type: ignore[import-not-found]
-
-    return httpx
+    return importlib.import_module("httpx")
 
 
 def create_asgi_http_client(
