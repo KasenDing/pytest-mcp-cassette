@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pytest-mcp-cassette"
-version = "0.1.0"
+version = "0.1.1"
 description = "VCR-style deterministic record/replay, fault injection, and contract verification for MCP Python SDK tests."
 readme = "README.md"
 license = "MIT"
@@ -40,6 +40,12 @@ dependencies = [
 
 [project.optional-dependencies]
 asgi = ["starlette>=0.36"]
+
+[project.urls]
+Homepage = "https://github.com/KasenDing/pytest-mcp-cassette"
+Repository = "https://github.com/KasenDing/pytest-mcp-cassette"
+Issues = "https://github.com/KasenDing/pytest-mcp-cassette/issues"
+Changelog = "https://github.com/KasenDing/pytest-mcp-cassette/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
