@@ -78,5 +78,5 @@ packages = ["pytest_mcp_cassette"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["mcp.*", "httpx2.*", "starlette.*"]
+module = ["mcp.*", "httpx2.*", "starlette.*", "jsonschema.*"]
 ignore_missing_imports = true

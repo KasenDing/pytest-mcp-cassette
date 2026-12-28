@@ -10,6 +10,8 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
+pytest_plugins = ["pytester"]
+
 try:
     from mcp.server.mcpserver import MCPServer as _ServerFactory
 except ImportError:  # mcp 1.x fallback

@@ -5,6 +5,18 @@ from __future__ import annotations
 __version__ = "0.1.0"
 
 from pytest_mcp_cassette.cassette import CassetteSession, CassetteStore, StreamInterceptor
+from pytest_mcp_cassette.contracts import ContractVerifier, ContractViolationError
+from pytest_mcp_cassette.faults import (
+    DisconnectFault,
+    Fault,
+    FaultInjector,
+    FaultRule,
+    JsonRpcErrorFault,
+    LatencyFault,
+    MalformedFrameFault,
+    TimeoutFault,
+    ToolErrorFault,
+)
 from pytest_mcp_cassette.matching import (
     BUILTIN_MATCHERS,
     DEFAULT_MATCH_ON,
@@ -52,8 +64,17 @@ __all__ = [
     "CassetteMissError",
     "CassetteSession",
     "CassetteStore",
+    "ContractVerifier",
+    "ContractViolationError",
+    "DisconnectFault",
+    "Fault",
+    "FaultInjector",
+    "FaultRule",
     "Interaction",
     "InteractionKind",
+    "JsonRpcErrorFault",
+    "LatencyFault",
+    "MalformedFrameFault",
     "Matcher",
     "MatcherFn",
     "Metadata",
@@ -61,6 +82,8 @@ __all__ = [
     "Redactor",
     "ReplayTransport",
     "StreamInterceptor",
+    "TimeoutFault",
+    "ToolErrorFault",
     "UnconsumedInteractionsError",
     "__version__",
     "asgi_client",

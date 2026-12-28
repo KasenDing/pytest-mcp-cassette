@@ -165,7 +165,7 @@ class ReplayTransport:
                         elif is_jsonrpc_notification(filtered):
                             # Client notifications (e.g. notifications/initialized) need no reply.
                             continue
-            except CassetteError as exc:
+            except (CassetteError, TimeoutError) as exc:
                 fatal_error = exc
                 await close_client_read()
             except anyio.ClosedResourceError:
@@ -262,7 +262,7 @@ async def wrap_streams(
                                 await write_stream.send(out_msg)
                         else:
                             await write_stream.send(item)
-            except CassetteError as exc:
+            except (CassetteError, TimeoutError) as exc:
                 fatal_error = exc
                 await close_client_read()
             except anyio.ClosedResourceError:
@@ -370,7 +370,7 @@ async def open_memory_server(
             return
 
         lowlevel = unwrap_server(server)
-        captured_cassette_err: CassetteError | None = None
+        captured_cassette_err: CassetteError | TimeoutError | None = None
         async with create_client_server_memory_streams() as (client_streams, server_streams):
             client_read, client_write = client_streams
             srv_read, srv_write = server_streams
@@ -386,7 +386,7 @@ async def open_memory_server(
                 try:
                     async with wrap_streams(client_read, client_write, session) as wrapped:
                         yield wrapped
-                except CassetteError as exc:
+                except (CassetteError, TimeoutError) as exc:
                     captured_cassette_err = exc
                 finally:
                     tg.cancel_scope.cancel()

@@ -12,7 +12,10 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Protocol, TextIO
+from typing import TYPE_CHECKING, Any, Protocol, TextIO
+
+if TYPE_CHECKING:
+    from pytest_mcp_cassette.contracts import ContractVerifier
 
 import yaml
 from pydantic import ValidationError
@@ -241,6 +244,12 @@ class CassetteSession:
     def add_interceptor(self, interceptor: StreamInterceptor) -> None:
         """Attach a stream interceptor (e.g., FaultInjector) to this session."""
         self.interceptors.append(interceptor)
+
+    def contract(self) -> ContractVerifier:
+        """Return a ContractVerifier bound to this session's cassette."""
+        from pytest_mcp_cassette.contracts import ContractVerifier
+
+        return ContractVerifier(self.cassette)
 
     def set_transport_name(self, name: str) -> None:
         """Record the active transport name in cassette metadata."""

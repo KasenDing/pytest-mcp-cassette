@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+if TYPE_CHECKING:
+    from pytest_mcp_cassette.contracts import ContractVerifier
 
 RecordMode = Literal["none", "once", "new_episodes", "all"]
 InteractionKind = Literal[
@@ -115,3 +118,9 @@ class Cassette(BaseModel):
         for item in self.interactions:
             notes.extend(item.notifications)
         return notes
+
+    def contract(self) -> ContractVerifier:
+        """Return a ContractVerifier bound to this cassette."""
+        from pytest_mcp_cassette.contracts import ContractVerifier
+
+        return ContractVerifier(self)
