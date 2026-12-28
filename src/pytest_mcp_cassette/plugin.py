@@ -177,9 +177,8 @@ def mcp_cassette(
         yield session
     finally:
         reports = getattr(request.node, "_mcp_cassette_reports", {})
-        call_report = reports.get("call")
-        failed = bool(call_report is not None and call_report.failed)
-        exc_marker = RuntimeError("Test failed during call phase") if failed else None
+        failed = any(bool(getattr(rep, "failed", False)) for rep in reports.values())
+        exc_marker = RuntimeError("Test failed") if failed else None
         session.finalize(exc=exc_marker)
 
 

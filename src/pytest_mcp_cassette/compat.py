@@ -118,10 +118,19 @@ async def call_streamable_http_client(
     terminate_on_close: bool = True,
     **kwargs: Any,
 ) -> AsyncIterator[tuple[Any, Any, Any]]:
-    """Invoke mcp.client.streamable_http.streamable_http_client across 1.x and 2.x."""
-    from mcp.client.streamable_http import streamable_http_client
+    """Invoke mcp.client.streamable_http client across 1.x (incl. 1.10+) and 2.x."""
+    import mcp.client.streamable_http as sh_mod
 
-    async with streamable_http_client(
+    sdk_fn = getattr(sh_mod, "streamable_http_client", None) or getattr(
+        sh_mod, "streamablehttp_client", None
+    )
+    if sdk_fn is None:  # pragma: no cover
+        raise ImportError(
+            "Installed 'mcp.client.streamable_http' provides neither "
+            "'streamable_http_client' nor 'streamablehttp_client'."
+        )
+
+    async with sdk_fn(
         url,
         http_client=http_client,
         terminate_on_close=terminate_on_close,

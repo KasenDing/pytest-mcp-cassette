@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Sequence
 from typing import Any
 
@@ -51,14 +52,55 @@ def _normalize_schema_types(type_spec: Any) -> set[str] | None:
     return None
 
 
+def _extract_schema_options(prop: dict[str, Any]) -> tuple[set[str] | None, set[str]]:
+    """Extract normalized type options and non-type union branches from a JSON Schema property."""
+    type_options: set[str] = set()
+    has_type_constraint = False
+    non_typed: set[str] = set()
+
+    direct_types = _normalize_schema_types(prop.get("type"))
+    if direct_types is not None:
+        has_type_constraint = True
+        type_options.update(direct_types)
+
+    for union_key in ("anyOf", "oneOf"):
+        branches = prop.get(union_key)
+        if not isinstance(branches, list):
+            continue
+        for branch in branches:
+            if isinstance(branch, dict):
+                branch_types = _normalize_schema_types(branch.get("type"))
+                extra_keys = set(branch.keys()) - {"type", "title", "description", "default"}
+                if branch_types is not None and not extra_keys:
+                    has_type_constraint = True
+                    type_options.update(branch_types)
+                    continue
+            non_typed.add(json.dumps(branch, sort_keys=True, ensure_ascii=False))
+
+    return (type_options if has_type_constraint else None), non_typed
+
+
 def _is_type_narrowed(old_prop: dict[str, Any], new_prop: dict[str, Any]) -> bool:
-    old_types = _normalize_schema_types(old_prop.get("type"))
-    new_types = _normalize_schema_types(new_prop.get("type"))
-    if new_types is None:
-        return False
-    if old_types is None:
+    old_types, old_non_typed = _extract_schema_options(old_prop)
+    new_types, new_non_typed = _extract_schema_options(new_prop)
+
+    if old_non_typed and not old_non_typed.issubset(new_non_typed):
+        # Allow a non-typed branch only if it was replaced by nothing? No, removal narrows.
         return True
-    return not old_types.issubset(new_types)
+
+    if new_types is None and not new_non_typed:
+        return False
+
+    if old_types is None and not old_non_typed:
+        return True
+
+    if old_types is not None:
+        if new_types is None:
+            return not bool(new_non_typed)
+        if not old_types.issubset(new_types):
+            return True
+
+    return False
 
 
 def _has_capability(capabilities: dict[str, Any], path: str) -> bool:
@@ -136,6 +178,14 @@ class ContractVerifier:
 
         if init_item is None or init_pos is None:
             raise ContractViolationError("No 'initialize' interaction found in cassette.")
+        if init_pos != 0:
+            preceding = [
+                item.request.get("method", "<unknown>") if item.request else "<unknown>"
+                for item in ordered[:init_pos]
+            ]
+            raise ContractViolationError(
+                f"Operational interaction(s) {preceding} occurred before 'initialize'."
+            )
         if init_item.response is None or "error" in init_item.response:
             raise ContractViolationError(
                 f"'initialize' failed or has no response: {init_item.response!r}"

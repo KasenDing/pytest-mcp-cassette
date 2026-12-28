@@ -187,3 +187,27 @@ def test_save_on_error_and_no_mcp_strict_cli(pytester: pytest.Pytester) -> None:
         "--no-mcp-strict",
     )
     res2.assert_outcomes(passed=1)
+
+
+def test_setup_failure_does_not_persist_empty_cassette(pytester: pytest.Pytester) -> None:
+    pytester.makeini("[pytest]\nasyncio_default_fixture_loop_scope = function\n")
+    pytester.makepyfile(
+        test_setup_fail="""
+        import pytest
+
+
+        @pytest.fixture
+        def broken_after_cassette(mcp_cassette):
+            raise RuntimeError("fixture setup boom")
+
+
+        @pytest.mark.mcp_cassette(name="setup_fail_case", save_on_error=False)
+        def test_broken_setup(mcp_cassette, broken_after_cassette):
+            assert True
+        """
+    )
+
+    cdir = Path(pytester.path) / "setup_cassettes"
+    res = pytester.runpytest("-vv", f"--mcp-cassette-dir={cdir}", "--mcp-record-mode=once")
+    res.assert_outcomes(errors=1)
+    assert not (cdir / "setup_fail_case.yaml").exists()

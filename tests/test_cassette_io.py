@@ -93,6 +93,9 @@ def test_atomic_write_leaves_no_temp_files(tmp_path: Path) -> None:
 
 def test_redaction_keys_local_paths_custom_patterns_and_fn(tmp_path: Path) -> None:
     win_path = "C:" + "\\Users\\" + "alice\\workspace\\secret.txt"
+    json_escaped_win_path = "C:" + "\\\\Users\\\\" + "alice\\\\workspace\\\\secret.txt"
+    unc_user_path = "\\\\" + "Users\\" + "alice\\workspace\\secret.txt"
+    single_slash_user_path = "\\Users" + "\\alice\\workspace\\secret.txt"
     mac_path = "/Users" + "/alice/workspace/secret.txt"
     linux_path = "/home/alice/workspace/secret.txt"
 
@@ -113,6 +116,9 @@ def test_redaction_keys_local_paths_custom_patterns_and_fn(tmp_path: Path) -> No
                 "x-api-key": "top-secret",
                 "custom_header": "sensitive-header",
                 "win": win_path,
+                "json_win": json_escaped_win_path,
+                "unc_win": unc_user_path,
+                "single_win": single_slash_user_path,
                 "mac": mac_path,
                 "linux": linux_path,
                 "raw_key": "sk-1234567890",
@@ -124,12 +130,10 @@ def test_redaction_keys_local_paths_custom_patterns_and_fn(tmp_path: Path) -> No
     assert args["Authorization"] == "[REDACTED]"
     assert args["x-api-key"] == "[REDACTED]"
     assert args["custom_header"] == "[REDACTED]"
-    assert "alice" not in args["win"]
-    assert "alice" not in args["mac"]
-    assert "alice" not in args["linux"]
-    assert "[REDACTED_PATH]" in args["win"]
-    assert "[REDACTED_PATH]" in args["mac"]
-    assert "[REDACTED_PATH]" in args["linux"]
+    for path_key in ("win", "json_win", "unc_win", "single_win", "mac", "linux"):
+        assert "alice" not in args[path_key], f"Leaked username in {path_key}: {args[path_key]}"
+        assert "[REDACTED_PATH]" in args[path_key], f"Missing marker in {path_key}"
+    assert "C:" not in args["json_win"]
     assert args["raw_key"] == "[REDACTED]"
     assert redacted["_custom_scrubbed"] is True
     # Input dict must not be mutated

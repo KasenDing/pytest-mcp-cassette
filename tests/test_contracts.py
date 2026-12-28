@@ -134,6 +134,30 @@ def test_contract_handshake_and_sequence_failures() -> None:
     with pytest.raises(ContractViolationError, match="notifications/initialized"):
         no_notif.contract().assert_initialized()
 
+    before_init = Cassette(
+        interactions=[
+            Interaction(
+                index=0,
+                kind="request_response",
+                request=_req(0, "tools/list"),
+                response=_resp(0, {"tools": []}),
+            ),
+            Interaction(
+                index=1,
+                kind="request_response",
+                request=_req(1, "initialize"),
+                response=_resp(1, {"protocolVersion": "2025-11-25", "capabilities": {}}),
+            ),
+            Interaction(
+                index=2,
+                kind="client_notification",
+                request={"jsonrpc": "2.0", "method": "notifications/initialized"},
+            ),
+        ]
+    )
+    with pytest.raises(ContractViolationError, match="before 'initialize'"):
+        before_init.contract().assert_initialized()
+
     c = _valid_cassette()
     with pytest.raises(ContractViolationError, match="Expected protocolVersion"):
         c.contract().assert_initialized(expected_protocol_version="2024-11-05")
@@ -266,6 +290,91 @@ def test_contract_schema_compatibility_checks() -> None:
     assert "Removed tool: 'ping'" in msg
     assert "added new required input parameter(s): ['limit']" in msg
     assert "narrowed input property 'limit' type" in msg
+
+
+def test_contract_schema_compatibility_anyof_oneof_unions() -> None:
+    base = [
+        {
+            "name": "union_tool",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "val": {"anyOf": [{"type": "string"}, {"type": "integer"}]},
+                    "opt": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+                    "mode": {"oneOf": [{"type": "string"}, {"type": "boolean"}]},
+                },
+            },
+        }
+    ]
+
+    # Widening union (adding null / number) is compatible
+    widened = [
+        {
+            "name": "union_tool",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "val": {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "null"}]},
+                    "opt": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+                    "mode": {
+                        "oneOf": [{"type": "string"}, {"type": "boolean"}, {"type": "integer"}]
+                    },
+                },
+            },
+        }
+    ]
+    ContractVerifier.assert_schema_compatible(base, widened)
+
+    # Narrowing anyOf (dropping integer) must fail
+    narrowed_val = [
+        {
+            "name": "union_tool",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "val": {"anyOf": [{"type": "string"}]},
+                    "opt": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+                    "mode": {"oneOf": [{"type": "string"}, {"type": "boolean"}]},
+                },
+            },
+        }
+    ]
+    with pytest.raises(ContractViolationError, match="narrowed input property 'val'"):
+        ContractVerifier.assert_schema_compatible(base, narrowed_val)
+
+    # Dropping null option from anyOf (Pydantic optional -> required non-null) must fail
+    narrowed_null = [
+        {
+            "name": "union_tool",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "val": {"anyOf": [{"type": "string"}, {"type": "integer"}]},
+                    "opt": {"type": "string"},
+                    "mode": {"oneOf": [{"type": "string"}, {"type": "boolean"}]},
+                },
+            },
+        }
+    ]
+    with pytest.raises(ContractViolationError, match="narrowed input property 'opt'"):
+        ContractVerifier.assert_schema_compatible(base, narrowed_null)
+
+    # Narrowing oneOf must fail
+    narrowed_oneof = [
+        {
+            "name": "union_tool",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "val": {"anyOf": [{"type": "string"}, {"type": "integer"}]},
+                    "opt": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+                    "mode": {"oneOf": [{"type": "string"}]},
+                },
+            },
+        }
+    ]
+    with pytest.raises(ContractViolationError, match="narrowed input property 'mode'"):
+        ContractVerifier.assert_schema_compatible(base, narrowed_oneof)
 
 
 @pytest.mark.asyncio

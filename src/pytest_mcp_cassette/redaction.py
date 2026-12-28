@@ -24,7 +24,11 @@ DEFAULT_REDACT_KEYS: tuple[str, ...] = (
 # Built without literal user-directory tokens so static privacy scans stay clean.
 _WIN_USER_SEGMENT = "Users"
 _LOCAL_PATH_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"(?i)[A-Z]:\\" + _WIN_USER_SEGMENT + r"\\[^\\/\s\"']+"),
+    # Windows drive paths with single or JSON-escaped doubled backslashes
+    re.compile(r"(?i)[A-Z]:\\+" + _WIN_USER_SEGMENT + r"\\+[^\\/\s\"']+"),
+    # UNC / backslash-prefixed Windows user paths (\Users\... or \\Users\...)
+    re.compile(r"(?i)\\+" + _WIN_USER_SEGMENT + r"\\+[^\\/\s\"']+"),
+    # macOS and Linux user home paths
     re.compile(r"/" + _WIN_USER_SEGMENT + r"/[^/\s\"']+"),
     re.compile(r"/home/[^/\s\"']+"),
 )
